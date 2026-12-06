@@ -21,10 +21,11 @@ Harmony 补丁适合
 ## 2. Harmony 补丁模板
 
 ```csharp
-using OpenKleins.Patcher.Modules;
+using OpenKleins.Patcher.Patches.Metadata;
 
 namespace OpenKleins.Patcher.Hijack
 {
+    [GamePatch(nameof(SomeGameTypePatch), order: 100)]
     [HarmonyPatch(typeof(SomeGameType), "SomeMethod")]
     internal static class SomeGameTypePatch
     {
@@ -43,6 +44,7 @@ namespace OpenKleins.Patcher.Hijack
 带参数的方法需要写完整签名
 
 ```csharp
+[GamePatch(nameof(SomeGameTypePatch), order: 100)]
 [HarmonyPatch(
     typeof(SomeGameType),
     "SomeMethod",
@@ -56,13 +58,9 @@ internal static class SomeGameTypePatch
 }
 ```
 
-## 3. 注册补丁
+## 3. 注册
 
-在 `OpenKleins.Patcher/PatcherPlugin.cs` 的 `InstallHooks` 中增加：
-
-```csharp
-harmony.PatchAll(typeof(SomeGameTypePatch));
-```
+`PatchRegistry` 会扫描程序集中带 `[GamePatch]` 的类自动注册，不需要手动调用 `PatchAll`
 
 ## 4. 回调安全
 
@@ -91,20 +89,16 @@ MainThreadDispatcher.Post(() =>
 
 ## 5. 生命周期
 
-插件卸载时会执行：
+补丁的安装和卸载由运行时统一管理，不要在插件里再手动 `UnpatchSelf` 或逐个反向替换
 
-```csharp
-harmony?.UnpatchSelf();
-```
-
-补丁不需要自己手动反向替换，但需要确保
+补丁不需要自己手动卸载，但仍需要确保
 
 - 静态事件已经解除
 - 后台线程已经停止
 - 未完成回调已经释放
 - 没有继续引用 Unity 对象
 
-如果需要自己的资源清理，在 `PatcherPlugin.Unload` 中处理
+如果需要自己的资源清理，在 `PatcherRuntime.Stop` 调用链之外单独登记清理逻辑
 
 ## 6. 示例
 
@@ -123,6 +117,7 @@ Net.SendMsg(
 并将其改为
 
 ```csharp
+[GamePatch(nameof(BusinessSendHook), order: 0, Critical = true)]
 [HarmonyPatch(typeof(Net), "SendMsg", new Type[]
 {
     typeof(int),
