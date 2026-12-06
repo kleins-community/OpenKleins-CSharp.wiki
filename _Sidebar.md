@@ -2,6 +2,11 @@
 
 - [首页](Home)
 
+### 使用
+
+- [安装](Installation)
+- [卸载](Uninstallation)
+
 ### 开发教程
 
 - [客户端/服务端数据包解析器](Packet-Parsers)
